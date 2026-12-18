@@ -1,0 +1,8 @@
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+duckdb>=1.0
+matplotlib>=3.8
+gridstatus>=0.30
+openpyxl>=3.1
+pytest>=8.0

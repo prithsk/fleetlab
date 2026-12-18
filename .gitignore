@@ -1,0 +1,6 @@
+data/
+*.duckdb
+report.html
+# docs/dashboard.html is generated: commit it only after a run on ERCOT data
+__pycache__/
+.pytest_cache/

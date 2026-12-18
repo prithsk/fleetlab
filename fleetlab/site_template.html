@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fleetlab: trades home batteries and checks its own math</title>
+<meta name="claude:search" content="A project landing page for a home battery backtest and telemetry pipeline. A sunset photo of a wall-mounted battery leads into a scroll story that zooms into the battery and shows its trading, data and test results on a card. Light theme in Barlow, with links to an interactive dashboard.">
+<meta name="description" content="A home battery traded on ERCOT prices and a telemetry pipeline with faults injected on purpose, with checks that can fail.">
+<link rel="preload" href="img/hero.webp" as="image">
+<style>
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/barlow@5.3.1/files/barlow-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 800; font-display: swap; src: url("fonts/barlow-latin-800-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/barlow@5.3.1/files/barlow-latin-800-normal.woff2") format("woff2"); }
+  :root {
+    /* Pass 1: three colors, all sampled from the hero photo */
+    --light: #E5DFDB;   /* brightest cool sky */
+    --deep:  #2C200E;   /* darkest shadow */
+    --glow:  #FDD2A6;   /* horizon glow, used almost nowhere */
+    --deep-2: rgba(44, 32, 14, 0.66);
+    --deep-line: rgba(44, 32, 14, 0.16);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--light); color: var(--deep); }
+  body { font-family: "Barlow", system-ui, sans-serif; font-weight: 400; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  b, strong, h1, h2, h3, .big { font-weight: 800; }
+
+  /* Pass 8: nav */
+  nav { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 28px;
+        padding: 18px clamp(20px, 4vw, 56px); font-size: 16px; }
+  nav .mark { font-weight: 800; font-size: 22px; letter-spacing: -0.02em; text-decoration: none; margin-right: auto; }
+  nav a.link { text-decoration: none; opacity: 0.8; }
+  nav a.link:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+  nav .cta { text-decoration: none; background: var(--deep); color: var(--light); padding: 9px 16px; border-radius: 999px; }
+  @media (max-width: 700px) {
+    nav a.link { display: none; }
+    nav { background: linear-gradient(180deg, rgba(229,223,219,0.92) 0%, rgba(229,223,219,0.75) 70%, rgba(229,223,219,0) 100%); padding-bottom: 26px; }
+    .tag .row { font-size: 12.5px; }
+    .synth { top: auto; bottom: 10px; font-size: 12.5px; }
+  }
+
+  .synth { position: fixed; z-index: 30; right: 16px; bottom: 16px; background: var(--deep);
+           color: var(--light); font-size: 14px; padding: 8px 14px; border-radius: 8px; max-width: min(340px, 92vw); }
+
+  /* Pass 9: one pinned shot, driven by one progress value */
+  #story { position: relative; height: 460vh; }
+  #story.static { height: 100vh; }
+  .frame { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform;
+           -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+  .stage img { display: block; width: 100%; height: 100%; }
+  /* Pass 6: clear at the top, about 70% light at the bottom, so dark text reads with no box */
+  .shade { position: absolute; inset: 0; pointer-events: none;
+           background:
+             linear-gradient(180deg, rgba(229,223,219,0) 40%, rgba(229,223,219,0.45) 72%, rgba(229,223,219,0.70) 100%),
+             radial-gradient(90% 70% at 0% 100%, rgba(229,223,219,0.75) 0%, rgba(229,223,219,0) 62%); }
+
+  /* Pass 7: big, specific headline at the bottom left, sized so it never covers the battery */
+  .hero-copy { position: absolute; left: clamp(20px, 4vw, 56px); bottom: clamp(24px, 5vh, 44px);
+               width: var(--col, 880px); will-change: transform, opacity; }
+  h1 { font-size: var(--h1, 96px); line-height: 0.94; letter-spacing: -0.04em; margin: 0 0 18px; white-space: nowrap; }
+  h1 span { display: inline-block; }
+  .lede { font-size: clamp(17px, 1.4vw, 20px); line-height: 1.45; max-width: 640px; margin: 0 0 20px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-bottom: 26px; }
+  .btn { display: inline-block; text-decoration: none; background: var(--deep); color: var(--light);
+         font-weight: 800; font-size: 17px; padding: 13px 22px; border-radius: 999px; }
+  .btn:hover { transform: translateY(-1px); }
+  .textlink { font-size: 17px; text-underline-offset: 4px; }
+
+  /* Pass 8: four specs with numbers from the run */
+  .specs { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .spec { border-top: 1.5px solid var(--deep-line); padding: 10px 16px 0 0; }
+  .spec .n { font-weight: 800; font-size: clamp(20px, 1.9vw, 28px); letter-spacing: -0.02em; }
+  .spec .l { font-size: 14px; color: var(--deep-2); margin-top: 2px; }
+  .portrait h1 { white-space: normal; }
+  .portrait .specs { grid-template-columns: repeat(2, 1fr); row-gap: 10px; }
+  .portrait .lede { font-size: 15.5px; margin-bottom: 16px; }
+  .portrait .actions { margin-bottom: 18px; }
+  .portrait .spec .l { font-size: 13px; }
+
+  /* Pass 8: the one detail only this product has. Pass 9: it grows into a card */
+  .tag { position: absolute; left: 0; top: 0; z-index: 5; background: var(--deep); color: var(--light);
+         border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(44,32,14,0.25); will-change: transform, width, height; }
+  .tag .row { display: flex; align-items: center; gap: 9px; padding: 9px 14px; font-size: 14px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 4px rgba(253,210,166,0.18); flex: none;
+         animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(253,210,166,0.05); } }
+  .tag.card .row { white-space: normal; }
+  .tag .day { font-size: 12px; opacity: 0.7; padding: 0 14px; white-space: nowrap; }
+  .strip-wrap { overflow: hidden; }
+  .strip { display: flex; will-change: transform; }
+  .panel { flex: none; padding: 16px 18px 20px; }
+  .panel .k { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+  .panel .big { font-size: 46px; letter-spacing: -0.04em; line-height: 1; margin: 8px 0 8px; }
+  .panel p { margin: 0; font-size: 15px; line-height: 1.45; opacity: 0.92; }
+  .pager { display: flex; gap: 6px; padding: 0 18px 16px; }
+  .pager i { width: 18px; height: 3px; border-radius: 2px; background: var(--light); opacity: 0.25; }
+  .pager i.on { opacity: 0.9; }
+
+  .finale { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 24px; opacity: 0; pointer-events: none; }
+  .finale h2 { font-size: clamp(34px, 5vw, 64px); letter-spacing: -0.035em; line-height: 1; margin: 0 0 14px; max-width: 900px; }
+  .finale p { font-size: 18px; margin: 0 0 22px; }
+
+  /* the rest of the page */
+  section.block { max-width: 1120px; margin: 0 auto; padding: 96px clamp(20px, 4vw, 56px) 24px; }
+  section.block h2 { font-size: clamp(36px, 4.4vw, 60px); letter-spacing: -0.035em; line-height: 1; margin: 0 0 28px; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .cols h3 { font-size: 22px; letter-spacing: -0.015em; margin: 0 0 8px; }
+  .cols p { font-size: 17px; line-height: 1.55; margin: 0; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; background: rgba(44,32,14,0.07); padding: 1px 5px; border-radius: 4px; }
+  ul.checks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 48px; }
+  ul.checks li { break-inside: avoid; padding: 12px 0; border-top: 1.5px solid var(--deep-line); font-size: 17px; }
+  ul.checks .d { display: block; font-size: 14px; color: var(--deep-2); margin-top: 2px; }
+  ul.checks .s { font-weight: 800; margin-right: 8px; }
+  @media (max-width: 760px) { ul.checks { columns: 1; } }
+  footer { max-width: 1120px; margin: 0 auto; padding: 72px clamp(20px, 4vw, 56px) 56px; font-size: 15px; color: var(--deep-2);
+           display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<nav data-from="8">
+  <a class="mark" href="./">fleetlab</a>
+  <a class="link" href="#how">How it works</a>
+  <a class="link" href="#checks">Checks</a>
+  <a class="link" href="{{REPO}}">Code</a>
+  <a class="cta" href="dashboard.html">Dashboard</a>
+</nav>
+
+<div id="story">
+  <div class="frame">
+    <div class="stage" data-from="3"><picture><source srcset="img/hero.webp" type="image/webp">
+      <img src="img/hero.jpg" alt="A home battery mounted on a limestone wall at sunset, with a field and an oak tree behind it" width="1448" height="1086"></picture></div>
+    <div class="shade" data-from="6"></div>
+
+    <div class="tag" data-from="8" aria-label="What the battery was doing at the top price of its biggest day">
+      <div class="row"><span class="dot"></span><span>{{TAG}}</span></div>
+      <div class="cardbody" data-from="9">
+        <div class="day">Top price interval, {{TAGDATE}}</div>
+        <div class="strip-wrap"><div class="strip">
+          <div class="panel"><div class="k">Dispatch</div><div class="big">{{PCT}}%</div>
+            <p>of the perfect-foresight ceiling, earned by an LP that plans at midnight from last week's prices. Net of wear it made {{NET_LP}}; the fixed schedule made {{NET_FIXED}} and a price threshold made {{NET_THR}}.</p></div>
+          <div class="panel"><div class="k">Telemetry</div><div class="big">{{STORED}}</div>
+            <p>readings stored exactly once out of {{OFFERED}} offered. {{DUPS}} duplicates dropped, {{LATE}} late uploads kept, and {{QUAR}} bad readings sent to quarantine.</p></div>
+          <div class="panel"><div class="k">Checks</div><div class="big">{{NPASS}} of {{NRUN}}</div>
+            <p>checks pass. The tests break the code on purpose to prove each check can fail.</p></div>
+        </div></div>
+        <div class="pager"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+
+    <div class="hero-copy" data-from="2">
+      <h1><span>Trades home batteries</span><br><span>and checks its own math.</span></h1>
+      <p class="lede" data-from="7">fleetlab runs a {{CAP}} kWh, {{KW}} kW battery on {{LOCATION}} and pushes {{READINGS}} million readings through a pipeline with faults injected on purpose. Every number it shows has a check that can fail.</p>
+      <div class="actions" data-from="8">
+        <a class="btn" href="dashboard.html">Open the dashboard</a>
+        <a class="textlink" href="{{REPO}}">Read the code</a>
+      </div>
+      <div class="specs" data-from="8">
+      <div class="spec"><div class="n">{{PCT}}%</div><div class="l">of the perfect-foresight ceiling</div></div>
+      <div class="spec"><div class="n">{{VS_BIG}}</div><div class="l">{{VS_LABEL}}</div></div>
+      <div class="spec"><div class="n">{{STORED}}</div><div class="l">readings stored exactly once</div></div>
+      <div class="spec"><div class="n">{{NPASS}} of {{NRUN}}</div><div class="l">checks pass</div></div>
+    </div>
+
+    </div>
+
+    <div class="finale" data-from="9">
+      <h2>The card came from {{TAGDATE}}.<br>Replay that day, or any other.</h2>
+      <p>Every chart on the dashboard comes from the same run as this page.</p>
+      <a class="btn" href="dashboard.html">Open the dashboard</a>
+    </div>
+  </div>
+</div>
+
+<section class="block" id="how" data-from="8">
+  <h2>How it works</h2>
+  <div class="cols">
+    <div><h3>Four strategies, one battery</h3><p>A fixed nightly schedule, a price threshold, a forecast LP, and a perfect-foresight ceiling all run through the same simulator with the same {{KW}} kW and {{CAP}} kWh limits. The LP never sees a price before it settles.</p></div>
+    <div><h3>Faults in, exact counts out</h3><p>{{GATEWAYS}} simulated gateways send a reading every 2 seconds. Outages, reboots, retries, impossible values, and bad clocks get injected on purpose, and the pipeline dedups on <code>(device_id, seq)</code> at {{RPS}} rows per second.</p></div>
+    <div><h3>Checks that can fail</h3><p>No strategy may beat perfect foresight, the LP and a DP must agree, energy must balance, and scrambling future prices must not move a single past decision. The test suite breaks each check on purpose.</p></div>
+  </div>
+</section>
+
+<section class="block" id="checks" data-from="8">
+  <h2>{{NPASS}} of {{NRUN}} checks pass</h2>
+  <ul class="checks" id="checklist"></ul>
+</section>
+
+<footer data-from="8">
+  <span>An independent project by Prithvi Krishnan. Prices cover {{PERIOD}}.</span>
+  <span><a href="dashboard.html">Dashboard</a> · <a href="{{REPO}}">Code</a> · <a href="https://prithviportfolio.com">prithviportfolio.com</a></span>
+</footer>
+
+<div class="synth" id="synth" hidden>Synthetic prices: rerun with ERCOT data before sharing this page.</div>
+
+<script>
+(() => {
+  const CHECKS = {{CHECKS_JSON}};
+  const SYNTH = {{SYNTH}};
+  const pass = +(new URLSearchParams(location.search).get("pass") || 9);
+  document.querySelectorAll("[data-from]").forEach(el => { if (+el.dataset.from > pass) el.hidden = true; });
+  if (SYNTH) document.getElementById("synth").hidden = false;
+
+  document.getElementById("checklist").innerHTML = CHECKS.map(c => {
+    const s = c.skipped ? "Skipped" : c.passed ? "Pass" : "Fail";
+    const e = t => String(t).replace(/[&<>]/g, m => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[m]));
+    return `<li><span class="s">${s}</span>${e(c.name)}<span class="d">${e(c.detail)}</span></li>`;
+  }).join("");
+
+  // geometry: photo pixels, and the points the camera cares about (fractions of the photo)
+  const IW = 1448, IH = 1086;
+  const FACE = {x: 0.714, y: 0.475};      // centre of the cabinet's front face
+  const TAGPT = {x: 0.622, y: 0.255};     // where the tag pins on the face
+  const story = document.getElementById("story");
+  const stage = document.querySelector(".stage");
+  const tag = document.querySelector(".tag");
+  const row = tag.querySelector(".row");
+  const body = tag.querySelector(".cardbody");
+  const strip = tag.querySelector(".strip");
+  const panels = [...tag.querySelectorAll(".panel")];
+  const dots = [...tag.querySelectorAll(".pager i")];
+  const copy = document.querySelector(".hero-copy");
+  const finale = document.querySelector(".finale");
+  const shade = document.querySelector(".shade");
+  const still = pass < 9 || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still) story.classList.add("static");
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const seg = (p, a, b) => clamp((p - a) / (b - a));
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  let W, H, sw, sh, ox, oy, pillW, pillH;
+  const frameEl = document.querySelector(".frame");
+  const h1 = document.querySelector("h1");
+  const CAB_LEFT = 0.600;                       // cabinet's left edge, as a fraction of the photo
+  function measure() {
+    W = innerWidth; H = innerHeight;
+    const portrait = W / H < 1.05;
+    frameEl.classList.toggle("portrait", portrait);
+    const pad = parseFloat(getComputedStyle(copy).left) || 20;
+    if (portrait) {
+      // photo on top, words below it on the page color
+      sw = Math.max(W, (H * 0.42) * IW / IH); sh = sw * IH / IW;
+      ox = (W - sw) * 0.80; oy = 0;
+      frameEl.style.setProperty("--fade", "linear-gradient(180deg, #000 70%, transparent 99%)");
+      copy.style.setProperty("--col", (W - 2 * pad) + "px");
+      h1.style.fontSize = Math.min(56, W * 0.105) + "px";
+    } else {
+      // photo anchored right, its left edge fading into the sky-colored page
+      sw = Math.max(W * 0.84, H * IW / IH); sh = sw * IH / IW;
+      ox = W - sw; oy = (H - sh) * 0.5;
+      frameEl.style.setProperty("--fade", "linear-gradient(90deg, transparent 0%, #000 24%)");
+      const col = Math.min(1180, ox + CAB_LEFT * sw - pad - 28);
+      copy.style.setProperty("--col", col + "px");
+      h1.style.fontSize = "100px";
+      const k = Math.max(...[...h1.querySelectorAll("span")].map(x => x.getBoundingClientRect().width)) / 100;
+      h1.style.fontSize = Math.max(44, Math.min(110, col / k)) + "px";
+    }
+    stage.style.width = sw + "px"; stage.style.height = sh + "px";
+    body.style.display = "none"; tag.style.width = "auto"; tag.style.height = "auto";
+    pillW = row.offsetWidth; pillH = row.offsetHeight;
+    body.style.display = "";
+  }
+
+  function render(p) {
+    // 0 to 0.34: the camera pushes in on the battery; 0.80 to 1: it pushes into the cabinet face (match cut)
+    const zIn = ease(seg(p, 0.04, 0.34)), zCut = ease(seg(p, 0.80, 1.0));
+    const zT = W / H < 1.05 ? 1.45 : 1.7;            // close enough to fill with the face, tag still in view
+    const z = lerp(1, zT, zIn) * lerp(1, 9, zCut);
+    const fx0 = ox + FACE.x * sw, fy0 = oy + FACE.y * sh;           // face centre on screen at z = 1
+    const cx = lerp(fx0, W * 0.5, zIn), cy = lerp(fy0, H * 0.5, zIn);
+    let tx = cx - FACE.x * sw * z, ty = cy - FACE.y * sh * z;
+    // once the photo is bigger than the screen, never let an edge pull inside it
+    if (sw * z >= W && zIn > 0) tx = lerp(tx, clamp(tx, W - sw * z, 0), zIn);
+    if (sh * z >= H && zIn > 0) ty = lerp(ty, clamp(ty, H - sh * z, 0), zIn);
+    stage.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+    if (shade) shade.style.opacity = 1 - zIn;
+
+    // the headline and specs leave with the camera move
+    const out = seg(p, 0.03, 0.22);
+    copy.style.transform = `translateY(${out * 60}px)`; copy.style.opacity = 1 - out;
+    copy.style.pointerEvents = out > 0.5 ? "none" : "";
+
+    // the pill grows into a card centred on the cabinet face
+    const g = ease(seg(p, 0.30, 0.48));
+    const faceW = 0.205 * sw * zT;                   // cabinet face width once the push-in settles
+    const cardW = Math.max(300, Math.min(faceW * 0.94, 500, W * 0.88)), cardH = Math.min(H * 0.62, 340);
+    const pinX = TAGPT.x * sw * z + tx, pinY = TAGPT.y * sh * z + ty;
+    const pinXs = Math.max(10, Math.min(pinX, W - pillW - 10));
+    const faceX = FACE.x * sw * z + tx, faceY = FACE.y * sh * z + ty;
+    const cxCard = clamp(faceX, cardW / 2 + 10, W - cardW / 2 - 10);
+    const x = lerp(pinXs, cxCard - cardW / 2, g), y = lerp(pinY, clamp(faceY, cardH / 2 + 70, H - cardH / 2 - 10) - cardH / 2, g);
+    tag.classList.toggle("card", g > 0.02);
+    const w = lerp(pillW, cardW, g), h = lerp(pillH, cardH, g);
+    tag.style.transform = `translate(${x}px, ${y}px)`;
+    tag.style.width = w + "px"; tag.style.height = h + "px";
+    body.style.opacity = seg(g, 0.6, 1);
+    panels.forEach(el => el.style.width = cardW + "px");
+
+    // pan across the three panels while the frame holds still
+    const pan = ease(seg(p, 0.54, 0.61)) + ease(seg(p, 0.68, 0.75));   // each panel holds before the next slides in
+    strip.style.transform = `translateX(${-pan * cardW}px)`;
+    dots.forEach((d, i) => d.classList.toggle("on", Math.round(pan) === i));
+
+    // match cut: the card hands off to the cabinet face, which fills the screen
+    tag.style.opacity = 1 - seg(p, 0.80, 0.88);
+    finale.style.opacity = seg(p, 0.90, 0.98);
+    finale.style.pointerEvents = p > 0.92 ? "auto" : "none";
+  }
+
+  let ticking = false;
+  function progress() {
+    if (still) return 0;
+    const r = story.getBoundingClientRect();
+    return clamp(-r.top / (story.offsetHeight - innerHeight));
+  }
+  function frame() { ticking = false; render(progress()); }
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, {passive: true});
+  addEventListener("resize", () => { measure(); render(progress()); });
+  window.__fleetlab = {render, measure};          // lets the screenshot script pin a progress value
+  measure(); render(progress());
+  if (document.fonts) document.fonts.ready.then(() => { measure(); render(progress()); });
+})();
+</script>
+</body>
+</html>

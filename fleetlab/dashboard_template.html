@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fleetlab dashboard</title>
+<meta name="claude:search" content="An interactive dashboard for a home battery backtest on electricity prices and a simulated telemetry pipeline. People replay any day, hover charts of price and charge level, toggle strategies, and read every check. Light theme with line charts and tables.">
+<style>
+  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/barlow@5.3.1/files/barlow-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 800; font-display: swap; src: url("fonts/barlow-latin-800-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/barlow@5.3.1/files/barlow-latin-800-normal.woff2") format("woff2"); }
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #ffffff; --surface-2: #f4f1ee; --text-primary: #2C200E; --text-secondary: rgba(44,32,14,0.66); --site-light: #E5DFDB;
+    --grid: #e6e6e6; --axis: #b3b3b3;
+    --s-lp: #257de0; --s-fixed: #f47230; --s-threshold: #00b894; --s-ceiling: #8a8a8a; --s-price: #191919;
+    --good: #0aac23; --crit: #dc3c3d; --warn-bg: #fff4e5; --warn-line: #f2a600;
+  }
+  * { box-sizing: border-box; }
+  button, select, input { font-family: inherit; }
+  body { margin: 0; }
+  .viz-root { background: var(--surface-1); color: var(--text-primary); min-height: 100vh;
+    font-family: "Barlow", system-ui, sans-serif; font-weight: 400; -webkit-font-smoothing: antialiased; }
+  .sitenav { display: flex; align-items: center; gap: 24px; padding: 16px clamp(20px, 4vw, 56px); background: var(--site-light); font-size: 16px; }
+  .sitenav .mark { font-weight: 800; font-size: 22px; letter-spacing: -0.02em; text-decoration: none; color: var(--text-primary); margin-right: auto; }
+  .sitenav a { color: var(--text-primary); text-decoration: none; opacity: 0.85; }
+  .sitenav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 24px 72px; }
+  h1 { font-size: 40px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.03em; line-height: 1; }
+  h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin: 44px 0 6px; padding-top: 24px; border-top: 1px solid var(--grid); }
+  h3 { font-size: 17px; font-weight: 800; margin: 26px 0 8px; }
+  p { line-height: 1.55; margin: 6px 0 12px; }
+  .sub, .note { color: var(--text-secondary); }
+  .note { font-size: 13px; }
+  .banner { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px;
+    padding: 10px 14px; margin: 14px 0; font-size: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 18px 0 6px; }
+  .tile { border: 1px solid var(--grid); border-radius: 10px; padding: 14px 16px; }
+  .tile .big { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
+  .tile .lbl { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+  .chip { border: 1px solid var(--grid); background: var(--surface-1); color: var(--text-primary);
+    border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; display: inline-flex;
+    align-items: center; gap: 7px; }
+  .chip[aria-pressed="false"] { opacity: 0.45; }
+  .chip:hover { border-color: var(--axis); }
+  .chip.active { border-color: var(--text-primary); }
+  .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+  .sw.dash { background: none !important; border-top: 2px dashed var(--s-ceiling); height: 0; border-radius: 0; }
+  select, button.nav { font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px;
+    border: 1px solid var(--grid); background: var(--surface-1); color: var(--text-primary); }
+  button.nav { cursor: pointer; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .label { color: var(--text-secondary); font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--text-secondary); font-weight: 400; font-size: 13px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .chart { position: relative; margin: 6px 0 4px; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .ctitle { font-size: 14px; font-weight: 800; margin: 18px 0 2px; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--grid);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    display: none; z-index: 5; min-width: 170px; }
+  .tip .t { font-weight: 800; margin-bottom: 4px; }
+  .tip .row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .tip .row .v { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+  .checks { list-style: none; padding: 0; margin: 0; }
+  .checks li { display: grid; grid-template-columns: 96px 1fr; column-gap: 12px; padding: 9px 0;
+    border-bottom: 1px solid var(--grid); font-size: 14px; }
+  .checks .d { grid-column: 2; color: var(--text-secondary); font-size: 13px; }
+  .badge { font-weight: 800; grid-row: span 2; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  a { color: var(--text-primary); }
+</style>
+</head>
+<body>
+<div class="viz-root"><nav class="sitenav"><a class="mark" href="./">fleetlab</a><a href="./">Home</a><a href="./#checks">Checks</a><a href="__FLEETLAB_REPO__">Code</a></nav><main id="app"></main></div>
+<script>
+const D = __FLEETLAB_DATA__;
+const VARS = {"Forecast LP": "--s-lp", "Fixed schedule": "--s-fixed", "Price threshold": "--s-threshold",
+              "Perfect foresight": "--s-ceiling"};
+const css = v => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(v).trim();
+const colorOf = name => css(VARS[name] || "--s-price");
+const visible = Object.fromEntries(D.order.map(n => [n, true]));
+const NS = "http://www.w3.org/2000/svg";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const usd = (v, d = 0) => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const int = v => Math.round(v).toLocaleString("en-US");
+const clock = m => { const h = Math.floor(m / 60), mm = m % 60; const hh = (h % 12) || 12;
+  return `${hh}${mm ? ":" + String(mm).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; };
+const dayLabel = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function niceTicks(lo, hi, n = 5) {
+  if (hi <= lo) hi = lo + 1;
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), e = raw / mag;
+  const step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag;
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+/* One line chart with a crosshair tooltip. Charts in the same group share the crosshair. */
+function lineChart(host, o) {
+  const wrap = document.createElement("div"); wrap.className = "chart"; host.appendChild(wrap);
+  const tip = document.createElement("div"); tip.className = "tip"; wrap.appendChild(tip);
+  const api = {o, wrap};
+  function draw() {
+    wrap.querySelectorAll("svg").forEach(s => s.remove());
+    const W = wrap.clientWidth || 800, H = o.height || 240, narrow = W < 600;
+    const m = {l: narrow ? 44 : 54, r: (o.right ?? 150) * (narrow ? 0.62 : 1), t: 10, b: 26};
+    const n = o.n, svg = el("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": o.aria || ""});
+    wrap.insertBefore(svg, tip);
+    const ser = o.series().filter(s => s.visible !== false);
+    let lo = o.yMin ?? Math.min(...ser.flatMap(s => s.values.filter(Number.isFinite)));
+    let hi = o.yMax ?? Math.max(...ser.flatMap(s => s.values.filter(Number.isFinite)));
+    if (!ser.length) { lo = 0; hi = 1; }
+    if (o.yMin === undefined) lo = Math.min(lo, 0);
+    if (o.yMax === undefined) hi = hi + (hi - lo) * 0.06;
+    const ticks = niceTicks(lo, hi, 4); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    const X = i => m.l + (n <= 1 ? 0 : i / (n - 1)) * (W - m.l - m.r);
+    const Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+    const g = el("g", {}, svg);
+    for (const t of ticks) {
+      el("line", {x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: css("--grid"), "stroke-width": 1}, g);
+      const tx = el("text", {x: m.l - 8, y: Y(t) + 4, "text-anchor": "end", "font-size": 11, fill: css("--text-secondary")}, g);
+      tx.textContent = o.yFmt ? o.yFmt(t) : t;
+    }
+    if (lo < 0 && hi > 0) el("line", {x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: css("--axis"), "stroke-width": 1}, g);
+    const gapPx = Math.max(0, ...o.xTicks.map(i => String(o.xLabel(i)).length)) * 6.5 + 12;
+    let lastX = -1e9;
+    for (const i of o.xTicks) {
+      if (X(i) - lastX < gapPx) continue;
+      lastX = X(i);
+      const tx = el("text", {x: X(i), y: H - 6, "text-anchor": "middle", "font-size": 11, fill: css("--text-secondary")}, g);
+      tx.textContent = o.xLabel(i);
+    }
+    for (const mk of (o.marks || [])) {
+      el("line", {x1: X(mk.i), x2: X(mk.i), y1: m.t, y2: H - m.b, stroke: css("--text-secondary"),
+        "stroke-dasharray": "2 3", "stroke-width": 1}, g);
+      const tx = el("text", {x: X(mk.i) + 5, y: m.t + 12, "font-size": 11, fill: css("--text-secondary")}, g);
+      tx.textContent = mk.label;
+    }
+    const labels = [];
+    for (const s of ser) {
+      let d = "";
+      s.values.forEach((v, i) => {
+        if (!Number.isFinite(v)) return;
+        if (o.step && i > 0) d += `H${X(i).toFixed(1)}V${Y(v).toFixed(1)}`;
+        else d += `${d ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`;
+      });
+      if (o.step) d += `H${X(n - 1).toFixed(1)}`;
+      el("path", {d, fill: "none", stroke: s.color, "stroke-width": s.dash ? 1.6 : 2,
+        "stroke-dasharray": s.dash ? "5 4" : "none", "stroke-linejoin": "round"}, svg);
+      if (o.dots) s.values.forEach((v, i) => el("circle", {cx: X(i), cy: Y(v), r: 3, fill: s.color}, svg));
+      if (s.label !== false) labels.push({name: s.name, y: Y(s.values[n - 1])});
+    }
+    labels.sort((a, b) => a.y - b.y);
+    for (let k = 1; k < labels.length; k++) if (labels[k].y - labels[k - 1].y < 15) labels[k].y = labels[k - 1].y + 15;
+    for (const lb of labels) {
+      const tx = el("text", {x: W - m.r + 6, y: lb.y + 4, "font-size": narrow ? 10.5 : 12, fill: css("--text-primary")}, svg);
+      tx.textContent = lb.name;
+    }
+    const cross = el("line", {y1: m.t, y2: H - m.b, stroke: css("--text-secondary"), "stroke-width": 1, visibility: "hidden"}, svg);
+    const dots = el("g", {}, svg);
+    const hit = el("rect", {x: m.l, y: 0, width: Math.max(1, W - m.l - m.r), height: H, fill: "transparent"}, svg);
+    api.show = i => {
+      i = Math.max(0, Math.min(n - 1, i));
+      cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+      dots.innerHTML = "";
+      for (const s of ser) if (Number.isFinite(s.values[i]))
+        el("circle", {cx: X(i), cy: Y(s.values[i]), r: 4, fill: s.color, stroke: css("--surface-1"), "stroke-width": 2}, dots);
+      const rows = ser.map(s => [s.name, s.color, o.vFmt ? o.vFmt(s.values[i]) : s.values[i], s.dash]);
+      tip.innerHTML = `<div class="t">${esc(o.tipTitle(i))}</div>` + rows.map(([nm, c, v, dash]) =>
+        `<div class="row"><span class="sw${dash ? " dash" : ""}" style="background:${c}"></span>${esc(nm)}<span class="v">${esc(v)}</span></div>`).join("")
+        + (o.tipExtra ? o.tipExtra(i) : "");
+      tip.style.display = "block";
+      const tw = tip.offsetWidth, x = X(i);
+      tip.style.left = (x + 14 + tw > W ? x - tw - 14 : x + 14) + "px";
+      tip.style.top = (m.t + 4) + "px";
+    };
+    api.hide = () => { cross.setAttribute("visibility", "hidden"); dots.innerHTML = ""; tip.style.display = "none"; };
+    const at = ev => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      return Math.round((px - m.l) / (W - m.l - m.r) * (n - 1)); };
+    hit.addEventListener("mousemove", ev => (o.group || [api]).forEach(c => c.show && c.show(at(ev))));
+    hit.addEventListener("mouseleave", () => (o.group || [api]).forEach(c => c.hide && c.hide()));
+  }
+  api.draw = draw;
+  draw();
+  return api;
+}
+
+function table(head, rows, numCols = [], tags = null) {
+  return `<table><thead><tr>${head.map((h, i) => `<th class="${numCols.includes(i) ? "num" : ""}">${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map((r, k) => `<tr${tags ? ` data-strat="${esc(tags[k])}"` : ""}>${r.map((c, i) => `<td class="${numCols.includes(i) ? "num" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+const swatch = n => `<span class="sw${n === "Perfect foresight" ? " dash" : ""}" style="background:${colorOf(n)}"></span>`;
+
+/* ---------------------------------------------------------------- page */
+const M = D.meta, Hd = D.headline;
+const app = document.getElementById("app");
+app.innerHTML = `
+<h1>The dashboard</h1>
+<p class="sub">One ${M.capacity} kWh, ${M.power} kW battery traded on ${M.synthetic ? "synthetic test prices" : esc(M.location) + " real-time prices"},
+${esc(M.period)}, plus a ${int(M.gateways)}-gateway telemetry pipeline with faults injected on purpose.
+<b>${M.n_pass} of ${M.n_run} checks pass.</b></p>
+${M.synthetic ? `<div class="banner">These prices are synthetic and exist only to test the code. Run <code>python fetch_prices.py</code> and rerun before sharing.</div>` : ""}
+<div class="tiles">
+  <div class="tile"><div class="big">${Hd.pct.toFixed(0)}%</div><div class="lbl">of the perfect-foresight ceiling earned by the forecast LP</div></div>
+  <div class="tile"><div class="big">${esc(Hd.vs_big)}</div><div class="lbl">${esc(Hd.vs_label)}</div></div>
+  <div class="tile"><div class="big">${int(Hd.stored)}</div><div class="lbl">readings stored exactly once out of ${int(Hd.offered)} offered</div></div>
+</div>
+
+<h2>Dispatch</h2>
+<p>Four strategies run through one battery simulator with the same limits. The forecast LP plans each day at midnight
+from the last 7 days of prices and never sees a price before it settles. Perfect foresight sees every price, so it is the
+ceiling. Revenue is net of $${M.wear}/MWh cell wear at ${(M.eta * 100).toFixed(0)}% round-trip efficiency.</p>
+<div class="chips" id="toggles"><span class="label">Show:</span></div>
+<div id="stratTable"></div>
+
+<h3>Replay any day</h3>
+<div class="controls">
+  <button class="nav" id="prev" aria-label="Previous day">&larr;</button>
+  <select id="daySel" aria-label="Pick a day"></select>
+  <button class="nav" id="next" aria-label="Next day">&rarr;</button>
+  <span class="label">Biggest price days:</span>
+</div>
+<div class="chips" id="topDays"></div>
+<div id="dayNet" class="note"></div>
+<div class="ctitle">Price ($/MWh)</div><div id="priceChart"></div>
+<div class="ctitle">State of charge (%)</div><div id="socChart"></div>
+
+<h3>Monthly net revenue per kW</h3>
+<div id="monthChart"></div>
+<div class="two"><div id="reserveBox"></div><div id="rtcbBox"></div></div>
+
+<h2>Telemetry pipeline</h2>
+<p>Each gateway sends a reading every ${M.interval_s} s. I injected outages that buffer and upload late, reboots that lose
+the buffer, retries that resend readings, impossible values, and bad clocks. The pipeline dedups on
+<code>(device_id, seq)</code> with <code>ON CONFLICT DO NOTHING</code>, quarantines bad rows, and rolls up by minute from
+the sequence number, so a bad clock cannot move a reading.</p>
+<div class="two"><div id="pipeBox"></div><div id="scaleBox"></div></div>
+<div class="ctitle">Readings received (%), live versus after late uploads land</div>
+<div id="compChart"></div>
+
+<h2>Checks</h2>
+<p>Every check can fail: the test suite breaks the code on purpose and confirms each one turns red.</p>
+<ul class="checks" id="checks"></ul>
+
+<h2>Assumptions to question</h2>
+<ul>
+<li>Round-trip efficiency ${(M.eta * 100).toFixed(0)}% and wear $${M.wear}/MWh are estimates, not Base's numbers.</li>
+<li>One battery acts as a price taker. A fleet discharging together moves the price, so fleet revenue is less than this times the fleet size.</li>
+<li>Energy arbitrage only. Ancillary services and the home's own load sit outside the model.</li>
+<li>The forecast is a 7-day average by time of day. A better forecast is the clearest next step.</li>
+</ul>`;
+
+// strategy toggles + table
+const toggles = document.getElementById("toggles");
+for (const n of D.order) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.setAttribute("aria-pressed", "true");
+  b.innerHTML = swatch(n) + esc(n);
+  b.onclick = () => { visible[n] = !visible[n]; b.setAttribute("aria-pressed", String(visible[n])); socC.draw(); monthC.draw(); fade(); };
+  toggles.appendChild(b);
+}
+function fade() {
+  document.querySelectorAll("[data-strat]").forEach(e => e.style.opacity = visible[e.dataset.strat] ? 1 : 0.3);
+}
+document.getElementById("stratTable").innerHTML = table(
+  ["Strategy", "Net revenue", "$/kW-year", "Share of ceiling", "Full cycles"],
+  D.strategies.map(s => [swatch(s.name) + " " + esc(s.name), usd(s.net), usd(s.perkw, 1), s.share.toFixed(0) + "%", int(s.cycles)]),
+  [1, 2, 3, 4], D.strategies.map(s => s.name));
+
+// day replay
+let day = D.top_days[0];
+const sel = document.getElementById("daySel");
+D.days.forEach((d, i) => { const op = document.createElement("option"); op.value = i;
+  op.textContent = `${dayLabel(d)}, peak ${usd(D.day_max[i])}`; sel.appendChild(op); });
+const topBox = document.getElementById("topDays");
+D.top_days.forEach(i => { const b = document.createElement("button"); b.className = "chip"; b.dataset.i = i;
+  b.textContent = `${dayLabel(D.days[i]).replace(/, \d{2}(\d{2})$/, " '$1")} · ${usd(D.day_max[i])}`;
+  b.onclick = () => setDay(i); topBox.appendChild(b); });
+const span = i => [D.day_start[i], i + 1 < D.day_start.length ? D.day_start[i + 1] : D.price.length];
+const dayTicks = (a, b) => { const out = []; for (let k = a; k < b; k++) if (D.minutes[k] % 180 === 0) out.push(k - a); return out; };
+const group = [];
+const priceC = lineChart(document.getElementById("priceChart"), {
+  height: 170, step: true, group, aria: "Price for the selected day",
+  get n() { const [a, b] = span(day); return b - a; },
+  series: () => { const [a, b] = span(day); return [{name: "Price", color: css("--s-price"), values: D.price.slice(a, b), label: false}]; },
+  xTicks: [], xLabel: i => clock(D.minutes[span(day)[0] + i]), yFmt: v => usd(v), vFmt: v => usd(v, 2),
+  tipTitle: i => clock(D.minutes[span(day)[0] + i])});
+const socC = lineChart(document.getElementById("socChart"), {
+  height: 230, step: true, group, yMin: 0, yMax: 100, aria: "State of charge by strategy for the selected day",
+  get n() { const [a, b] = span(day); return b - a; },
+  series: () => { const [a, b] = span(day); return D.order.map(nm => ({name: nm, color: colorOf(nm),
+    dash: nm === "Perfect foresight", visible: visible[nm], values: D.soc[nm].slice(a, b)})); },
+  xTicks: [], xLabel: i => clock(D.minutes[span(day)[0] + i]), yFmt: v => v + "%", vFmt: v => v.toFixed(1) + "%",
+  tipTitle: i => `${clock(D.minutes[span(day)[0] + i])} · ${usd(D.price[span(day)[0] + i], 2)}/MWh`});
+group.push(priceC, socC);
+function setDay(i) {
+  day = Math.max(0, Math.min(D.days.length - 1, i)); sel.value = day;
+  topBox.querySelectorAll(".chip").forEach(b => b.classList.toggle("active", +b.dataset.i === day));
+  const [a, b] = span(day);
+  priceC.o.xTicks = socC.o.xTicks = dayTicks(a, b);
+  document.getElementById("dayNet").innerHTML = "Net revenue this day: " + D.order.map(nm =>
+    `<span data-strat="${esc(nm)}">${swatch(nm)} ${esc(nm)} <b>${usd(D.day_net[nm][day], 2)}</b></span>`).join(" &nbsp; ");
+  fade();
+  priceC.draw(); socC.draw();
+}
+sel.onchange = () => setDay(+sel.value);
+document.getElementById("prev").onclick = () => setDay(day - 1);
+document.getElementById("next").onclick = () => setDay(day + 1);
+setDay(day);
+
+// monthly
+const rIdx = D.months.indexOf(D.rtcb_month);
+const monthC = lineChart(document.getElementById("monthChart"), {
+  height: 260, dots: true, n: D.months.length, aria: "Monthly net revenue per kW by strategy",
+  series: () => D.order.map(nm => ({name: nm, color: colorOf(nm), dash: nm === "Perfect foresight",
+    visible: visible[nm], values: D.monthly[nm]})),
+  xTicks: D.months.map((_, i) => i).filter(i => i % 2 === 0), xLabel: i => D.months[i].replace(" 20", " '"),
+  marks: rIdx >= 0 ? [{i: rIdx, label: "RTC+B goes live"}] : [],
+  yFmt: v => usd(v, v % 1 ? 1 : 0), vFmt: v => usd(v, 2) + "/kW", tipTitle: i => D.months[i]});
+
+document.getElementById("reserveBox").innerHTML = "<h3>What home backup costs</h3>" + table(
+  ["Held for backup", "Forecast LP", "Ceiling", "Share"],
+  D.reserve.map(([f, a, b]) => [(f * 100).toFixed(0) + "%", usd(a, 1) + "/kW-yr", usd(b, 1) + "/kW-yr", (a / b * 100).toFixed(0) + "%"]),
+  [1, 2, 3]);
+if (D.rtcb) document.getElementById("rtcbBox").innerHTML = "<h3>Before and after RTC+B</h3>" + table(
+  ["Period", "Forecast LP", "Ceiling", "Share"],
+  Object.entries(D.rtcb).map(([k, v]) => [esc(k), usd(v.lp, 1) + "/kW-yr", usd(v.ceiling, 1) + "/kW-yr", (v.lp / v.ceiling * 100).toFixed(0) + "%"]),
+  [1, 2, 3]);
+
+// telemetry
+document.getElementById("pipeBox").innerHTML = "<h3>Where every reading went</h3>" + table(
+  ["Step", "Rows"], D.pipeline.map(([k, v]) => [esc(k), int(v)]), [1]);
+const rps = D.ingest.rows_per_s;
+document.getElementById("scaleBox").innerHTML = "<h3>What scale would need</h3>" + table(
+  ["Batteries at 2 s", "Rows/s needed", "Headroom"],
+  [15000, 100000, 1000000].map(b => [int(b), int(b / 2), (rps / (b / 2)).toFixed(rps / (b / 2) < 10 ? 1 : 0) + "x"]), [0, 1, 2])
+  + `<p class="note">One local process measured ${int(rps)} rows/s with dedup at ${D.ingest.bytes_per_row.toFixed(0)} bytes per stored row.
+  A cloud pipeline adds queue and network costs, so treat the headroom as an upper bound.</p>`;
+const C = D.completeness;
+const compC = lineChart(document.getElementById("compChart"), {
+  height: 220, n: C.minute.length, right: 190, aria: "Telemetry completeness by minute",
+  yMin: Math.min(98, Math.floor(Math.min(...C.live) - 0.5)), yMax: 100.2,
+  series: () => [{name: "After late uploads land", color: css("--s-lp"), values: C.final},
+                 {name: "Live, 10 s after each minute", color: css("--s-fixed"), values: C.live}],
+  xTicks: C.minute.map((_, i) => i).filter(i => i % 5 === 0), xLabel: i => "min " + C.minute[i],
+  yFmt: v => v.toFixed(1) + "%", vFmt: v => v.toFixed(2) + "%", tipTitle: i => "Minute " + C.minute[i]});
+
+// checks
+document.getElementById("checks").innerHTML = D.checks.map(c => {
+  const [icon, col, word] = c.skipped ? ["&#9711;", "var(--text-secondary)", "Skipped"]
+    : c.passed ? ["&#10003;", "var(--good)", "Pass"] : ["&#10007;", "var(--crit)", "Fail"];
+  return `<li><span class="badge" style="color:${col}">${icon} ${word}</span><b>${esc(c.name)}</b><span class="d">${esc(c.detail)}</span></li>`;
+}).join("");
+
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+  [priceC, socC, monthC, compC].forEach(c => c.draw()); }, 150); });
+</script>
+</body>
+</html>
