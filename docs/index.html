@@ -13,10 +13,10 @@
   :root {
     /* Pass 1: three colors, all sampled from the hero photo */
     --light: #E5DFDB;   /* brightest cool sky */
-    --deep:  #2C200E;   /* darkest shadow */
+    --deep:  #4C3A1E;   /* dark brown from the photo's shadows, softer than its near-black */
     --glow:  #FDD2A6;   /* horizon glow, used almost nowhere */
-    --deep-2: rgba(44, 32, 14, 0.66);
-    --deep-line: rgba(44, 32, 14, 0.16);
+    --deep-2: rgba(76, 58, 30, 0.86);
+    --deep-line: rgba(76, 58, 30, 0.20);
     color-scheme: light;
   }
   * { box-sizing: border-box; }
@@ -28,8 +28,10 @@
   /* Pass 8: nav */
   nav { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 28px;
         padding: 18px clamp(20px, 4vw, 56px); font-size: 16px; }
+  nav { transition: background .2s, box-shadow .2s; }
+  nav.solid { background: rgba(229,223,219,0.96); box-shadow: 0 1px 0 var(--deep-line); }
   nav .mark { font-weight: 800; font-size: 22px; letter-spacing: -0.02em; text-decoration: none; margin-right: auto; }
-  nav a.link { text-decoration: none; opacity: 0.8; }
+  nav a.link { text-decoration: none; opacity: 0.92; }
   nav a.link:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
   nav .cta { text-decoration: none; background: var(--deep); color: var(--light); padding: 9px 16px; border-radius: 999px; }
   @media (max-width: 700px) {
@@ -71,7 +73,7 @@
   .specs { display: grid; grid-template-columns: repeat(4, 1fr); }
   .spec { border-top: 1.5px solid var(--deep-line); padding: 10px 16px 0 0; }
   .spec .n { font-weight: 800; font-size: clamp(20px, 1.9vw, 28px); letter-spacing: -0.02em; }
-  .spec .l { font-size: 14px; color: var(--deep-2); margin-top: 2px; }
+  .spec .l { font-size: 15px; color: var(--deep-2); margin-top: 2px; }
   .portrait h1 { white-space: normal; }
   .portrait .specs { grid-template-columns: repeat(2, 1fr); row-gap: 10px; }
   .portrait .lede { font-size: 15.5px; margin-bottom: 16px; }
@@ -80,7 +82,7 @@
 
   /* Pass 8: the one detail only this product has. Pass 9: it grows into a card */
   .tag { position: absolute; left: 0; top: 0; z-index: 5; background: var(--deep); color: var(--light);
-         border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(44,32,14,0.25); will-change: transform, width, height; }
+         border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(76,58,30,0.25); will-change: transform, width, height; }
   .tag .row { display: flex; align-items: center; gap: 9px; padding: 9px 14px; font-size: 14px; white-space: nowrap; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--glow); box-shadow: 0 0 0 4px rgba(253,210,166,0.18); flex: none;
          animation: pulse 2s ease-in-out infinite; }
@@ -107,15 +109,15 @@
   section.block h2 { font-size: clamp(36px, 4.4vw, 60px); letter-spacing: -0.035em; line-height: 1; margin: 0 0 28px; }
   .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
   .cols h3 { font-size: 22px; letter-spacing: -0.015em; margin: 0 0 8px; }
-  .cols p { font-size: 17px; line-height: 1.55; margin: 0; }
+  .cols p { font-size: 18px; line-height: 1.6; margin: 0; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
-  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; background: rgba(44,32,14,0.07); padding: 1px 5px; border-radius: 4px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; background: rgba(76,58,30,0.07); padding: 1px 5px; border-radius: 4px; }
   ul.checks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 48px; }
-  ul.checks li { break-inside: avoid; padding: 12px 0; border-top: 1.5px solid var(--deep-line); font-size: 17px; }
-  ul.checks .d { display: block; font-size: 14px; color: var(--deep-2); margin-top: 2px; }
+  ul.checks li { break-inside: avoid; padding: 14px 0; border-top: 1.5px solid var(--deep-line); font-size: 18px; }
+  ul.checks .d { display: block; font-size: 16px; line-height: 1.45; color: var(--deep-2); margin-top: 4px; }
   ul.checks .s { font-weight: 800; margin-right: 8px; }
   @media (max-width: 760px) { ul.checks { columns: 1; } }
-  footer { max-width: 1120px; margin: 0 auto; padding: 72px clamp(20px, 4vw, 56px) 56px; font-size: 15px; color: var(--deep-2);
+  footer { max-width: 1120px; margin: 0 auto; padding: 72px clamp(20px, 4vw, 56px) 56px; font-size: 16px; color: var(--deep-2);
            display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; }
   [hidden] { display: none !important; }
 </style>
@@ -179,7 +181,7 @@
   <h2>How it works</h2>
   <div class="cols">
     <div><h3>Four strategies, one battery</h3><p>A fixed nightly schedule, a price threshold, a forecast LP, and a perfect-foresight ceiling all run through the same simulator with the same 20 kW and 39.2 kWh limits. The LP never sees a price before it settles.</p></div>
-    <div><h3>Faults in, exact counts out</h3><p>2,000 simulated gateways send a reading every 2 seconds. Outages, reboots, retries, impossible values, and bad clocks get injected on purpose, and the pipeline dedups on <code>(device_id, seq)</code> at 183,225 rows per second.</p></div>
+    <div><h3>Faults in, exact counts out</h3><p>2,000 simulated gateways send a reading every 2 seconds. Outages, reboots, retries, impossible values, and bad clocks get injected on purpose, and the pipeline dedups on <code>(device_id, seq)</code> at 151,192 rows per second.</p></div>
     <div><h3>Checks that can fail</h3><p>No strategy may beat perfect foresight, the LP and a DP must agree, energy must balance, and scrambling future prices must not move a single past decision. The test suite breaks each check on purpose.</p></div>
   </div>
 </section>
@@ -318,11 +320,13 @@
     const r = story.getBoundingClientRect();
     return clamp(-r.top / (story.offsetHeight - innerHeight));
   }
-  function frame() { ticking = false; render(progress()); }
+  const navEl = document.querySelector("nav");
+  function solidNav() { navEl.classList.toggle("solid", story.getBoundingClientRect().bottom < 90); }
+  function frame() { ticking = false; render(progress()); solidNav(); }
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, {passive: true});
   addEventListener("resize", () => { measure(); render(progress()); });
   window.__fleetlab = {render, measure};          // lets the screenshot script pin a progress value
-  measure(); render(progress());
+  measure(); render(progress()); solidNav();
   if (document.fonts) document.fonts.ready.then(() => { measure(); render(progress()); });
 })();
 </script>
