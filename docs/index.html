@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fleetlab: trades home batteries and checks its own math</title>
-<meta name="claude:search" content="A project landing page for a home battery backtest and telemetry pipeline. A sunset photo of a wall-mounted battery leads into a scroll story that zooms into the battery and shows its trading, data and test results on a card. Light theme in Barlow, with links to an interactive dashboard.">
+<meta name="claude:search" content="A project landing page for a home battery backtest and telemetry pipeline. A sunset photo of a wall-mounted battery leads into a scroll story that zooms into the battery and shows its trading, data and test results on a card. Light theme in Archivo, with links to an interactive dashboard.">
 <meta name="description" content="A home battery traded on ERCOT prices and a telemetry pipeline with faults injected on purpose, with checks that can fail.">
 <link rel="preload" href="img/hero.webp" as="image">
 <style>
-  @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/barlow@5.3.1/files/barlow-latin-400-normal.woff2") format("woff2"); }
-  @font-face { font-family: "Barlow"; font-weight: 800; font-display: swap; src: url("fonts/barlow-latin-800-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/barlow@5.3.1/files/barlow-latin-800-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Archivo"; font-weight: 400; font-display: swap; src: url("fonts/archivo-latin-400-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.1/files/archivo-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Archivo"; font-weight: 800; font-display: swap; src: url("fonts/archivo-latin-800-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.1/files/archivo-latin-800-normal.woff2") format("woff2"); }
   :root {
     /* Pass 1: three colors, all sampled from the hero photo */
     --light: #E5DFDB;   /* brightest cool sky */
@@ -21,7 +21,7 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--light); color: var(--deep); }
-  body { font-family: "Barlow", system-ui, sans-serif; font-weight: 400; -webkit-font-smoothing: antialiased; }
+  body { font-family: "Archivo", system-ui, sans-serif; font-weight: 400; -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
   b, strong, h1, h2, h3, .big { font-weight: 800; }
 
@@ -179,7 +179,7 @@
   <h2>How it works</h2>
   <div class="cols">
     <div><h3>Four strategies, one battery</h3><p>A fixed nightly schedule, a price threshold, a forecast LP, and a perfect-foresight ceiling all run through the same simulator with the same 20 kW and 39.2 kWh limits. The LP never sees a price before it settles.</p></div>
-    <div><h3>Faults in, exact counts out</h3><p>2,000 simulated gateways send a reading every 2 seconds. Outages, reboots, retries, impossible values, and bad clocks get injected on purpose, and the pipeline dedups on <code>(device_id, seq)</code> at 245,355 rows per second.</p></div>
+    <div><h3>Faults in, exact counts out</h3><p>2,000 simulated gateways send a reading every 2 seconds. Outages, reboots, retries, impossible values, and bad clocks get injected on purpose, and the pipeline dedups on <code>(device_id, seq)</code> at 183,225 rows per second.</p></div>
     <div><h3>Checks that can fail</h3><p>No strategy may beat perfect foresight, the LP and a DP must agree, energy must balance, and scrambling future prices must not move a single past decision. The test suite breaks each check on purpose.</p></div>
   </div>
 </section>

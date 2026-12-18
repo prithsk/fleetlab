@@ -37,7 +37,7 @@ Then open the repo's Settings, go to Pages, pick "Deploy from a branch," and cho
 
 ## The landing page
 
-The page follows a nine-pass design process: three colors sampled from the hero photo, one typeface in two weights (Barlow 800 and 400), one photo with three depth planes and one light direction, a two-line headline sized so it never covers the battery, a live tag with the run's top-price interval, and a pinned scroll story that runs off one progress value. Add `?pass=2` through `?pass=9` to the address to see the page as it stood after each pass. The hero photo lives in `docs/img`, and Barlow ships in `docs/fonts` under the SIL Open Font License.
+The page follows a nine-pass design process: three colors sampled from the hero photo, one typeface in two weights (Archivo 800 and 400), one photo with three depth planes and one light direction, a two-line headline sized so it never covers the battery, a live tag with the run's top-price interval, and a pinned scroll story that runs off one progress value. Add `?pass=2` through `?pass=9` to the address to see the page as it stood after each pass. The hero photo lives in `docs/img`, and Archivo ships in `docs/fonts` under the SIL Open Font License.
 
 ## What the dashboard shows
 
@@ -89,7 +89,7 @@ fleetlab/dashboard.py   writes the interactive dashboard with the data inlined
 fleetlab/dashboard_template.html  the dashboard page; plain JavaScript, no CDN
 fleetlab/site.py        writes the landing page with numbers from the run
 fleetlab/site_template.html       the landing page and its scroll story
-docs/img, docs/fonts    the hero photo and Barlow, served by GitHub Pages
+docs/img, docs/fonts    the hero photo and Archivo, served by GitHub Pages
 run.py                  runs everything and writes report.html
 fetch_prices.py         downloads ERCOT prices on your machine
 tests/                  12 tests, 5 of them break the code on purpose
