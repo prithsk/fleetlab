@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fleetlab: trades home batteries and checks its own math</title>
 <meta name="claude:search" content="A project landing page for a home battery backtest and telemetry pipeline. A sunset photo of a wall-mounted battery leads into a scroll story that zooms into the battery and shows its trading, data and test results on a card. Light theme in Archivo, with links to an interactive dashboard.">
-<meta name="description" content="A home battery traded on ERCOT prices and a telemetry pipeline with faults injected on purpose, with checks that can fail.">
+<meta name="description" content="A home battery traded on ERCOT prices and a telemetry pipeline with faults injected on purpose, with checks that can turn red.">
 <link rel="preload" href="img/hero.webp" as="image">
 <style>
   @font-face { font-family: "Archivo"; font-weight: 400; font-display: swap; src: url("fonts/archivo-latin-400-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.1/files/archivo-latin-400-normal.woff2") format("woff2"); }
@@ -110,6 +110,7 @@
   .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
   .cols h3 { font-size: 22px; letter-spacing: -0.015em; margin: 0 0 8px; }
   .cols p { font-size: 18px; line-height: 1.6; margin: 0; }
+  .cols p + p { margin-top: 14px; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
   code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; background: rgba(76,58,30,0.07); padding: 1px 5px; border-radius: 4px; }
   ul.checks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 48px; }
@@ -143,11 +144,11 @@
         <div class="day">Top price interval, Apr 7, 2025</div>
         <div class="strip-wrap"><div class="strip">
           <div class="panel"><div class="k">Dispatch</div><div class="big">22%</div>
-            <p>of the perfect-foresight ceiling, earned by an LP that plans at midnight from last week's prices. Net of wear it made $249; the fixed schedule made -$71 and a price threshold made $159.</p></div>
+            <p>of the perfect-foresight ceiling. The LP plans at midnight from last week's prices, and it made $249 after wear. The fixed plan made -$71 over the same span. The price rule made $159.</p></div>
           <div class="panel"><div class="k">Telemetry</div><div class="big">1,797,604</div>
-            <p>readings stored exactly once out of 1,816,594 offered. 18,056 duplicates dropped, 7,611 late uploads kept, and 934 bad readings sent to quarantine.</p></div>
+            <p>readings stored once each out of 1,816,594 sent. The pipeline dropped 18,056 copies and kept 7,611 late uploads. It moved 934 bad readings to quarantine.</p></div>
           <div class="panel"><div class="k">Checks</div><div class="big">12 of 12</div>
-            <p>checks pass. The tests break the code on purpose to prove each check can fail.</p></div>
+            <p>checks pass. The tests break the code on purpose, and each check turns red when they do.</p></div>
         </div></div>
         <div class="pager"><i></i><i></i><i></i></div>
       </div>
@@ -155,7 +156,7 @@
 
     <div class="hero-copy" data-from="2">
       <h1><span>Trades home batteries</span><br><span>and checks its own math.</span></h1>
-      <p class="lede" data-from="7">fleetlab runs a 39.2 kWh, 20 kW battery on LZ_HOUSTON real-time prices and pushes 1.8 million readings through a pipeline with faults injected on purpose. Every number it shows has a check that can fail.</p>
+      <p class="lede" data-from="7">fleetlab runs a 39.2 kWh battery at 20 kW on LZ_HOUSTON real-time prices. It also pushes 1.8 million readings through a data pipeline, and I add faults to that data on purpose. The numbers on this page come with checks that can turn red.</p>
       <div class="actions" data-from="8">
         <a class="btn" href="dashboard.html">Open the dashboard</a>
         <a class="textlink" href="https://github.com/prithsk/fleetlab">Read the code</a>
@@ -163,15 +164,15 @@
       <div class="specs" data-from="8">
       <div class="spec"><div class="n">22%</div><div class="l">of the perfect-foresight ceiling</div></div>
       <div class="spec"><div class="n">+$320</div><div class="l">over the fixed nightly schedule, which netted -$71 after wear</div></div>
-      <div class="spec"><div class="n">1,797,604</div><div class="l">readings stored exactly once</div></div>
+      <div class="spec"><div class="n">1,797,604</div><div class="l">readings stored once each</div></div>
       <div class="spec"><div class="n">12 of 12</div><div class="l">checks pass</div></div>
     </div>
 
     </div>
 
     <div class="finale" data-from="9">
-      <h2>The card came from Apr 7, 2025.<br>Replay that day, or any other.</h2>
-      <p>Every chart on the dashboard comes from the same run as this page.</p>
+      <h2>The card came from Apr 7, 2025.<br>The dashboard can replay that day or any other.</h2>
+      <p>The dashboard charts come from the same run as this page.</p>
       <a class="btn" href="dashboard.html">Open the dashboard</a>
     </div>
   </div>
@@ -180,9 +181,9 @@
 <section class="block" id="how" data-from="8">
   <h2>How it works</h2>
   <div class="cols">
-    <div><h3>Four strategies, one battery</h3><p>A fixed nightly schedule, a price threshold, a forecast LP, and a perfect-foresight ceiling all run through the same simulator with the same 20 kW and 39.2 kWh limits. The LP never sees a price before it settles.</p></div>
-    <div><h3>Faults in, exact counts out</h3><p>2,000 simulated gateways send a reading every 2 seconds. Outages, reboots, retries, impossible values, and bad clocks get injected on purpose, and the pipeline dedups on <code>(device_id, seq)</code> at 151,192 rows per second.</p></div>
-    <div><h3>Checks that can fail</h3><p>No strategy may beat perfect foresight, the LP and a DP must agree, energy must balance, and scrambling future prices must not move a single past decision. The test suite breaks each check on purpose.</p></div>
+    <div><h3>Four ways to run one battery</h3><p>I run four strategies on the same battery model. The fixed plan charges at night and sells from 7 to 9 PM. The price rule buys when power gets cheap and sells when it spikes.</p><p>The forecast LP plans each day at midnight from the last week of prices, so it works from the past alone. A fourth run sees the whole year ahead and sets the ceiling. The four runs share the same 20 kW and 39.2 kWh limits.</p></div>
+    <div><h3>Bad data goes in on purpose</h3><p>2,000 test gateways send 30 readings a minute. I add faults to that stream on purpose. Some gateways go offline and upload late. Others reboot and lose their buffer.</p><p>Retries send some readings twice, but the pipeline keys each row on <code>(device_id, seq)</code> and keeps the first copy. Readings with values a battery can't reach go to a quarantine table. The whole thing moves 220,923 rows per second.</p></div>
+    <div><h3>Checks that can turn red</h3><p>The best strategy has to stay under the perfect-foresight run. An LP and a DP solve the same sample days, and their answers have to land within 2% of each other.</p><p>I also scramble the prices after a cut point and rerun each strategy. Its past moves have to stay put, or it peeked at the future. The test suite breaks the code on purpose to prove each check can spot a bug.</p></div>
   </div>
 </section>
 
@@ -200,14 +201,14 @@
 
 <script>
 (() => {
-  const CHECKS = [{"name": "No strategy beats perfect foresight", "passed": true, "skipped": false, "detail": "best real strategy $249.08 vs ceiling $1,126.53"}, {"name": "LP and DP agree on sample days", "passed": true, "skipped": false, "detail": "4 days, largest gap 0.32%, DP never above LP"}, {"name": "Energy, SOC, and power limits hold", "passed": true, "skipped": false, "detail": "all strategies"}, {"name": "No look-ahead in any real strategy", "passed": true, "skipped": false, "detail": "decisions unchanged when future prices are scrambled; the test does flag perfect foresight"}, {"name": "Revenue in a plausible range", "passed": true, "skipped": false, "detail": "2025: $9.8/kW-yr here vs $29.4/kW-yr Modo ERCOT index (arbitrage only vs all services, so same order of magnitude is the bar)"}, {"name": "Every good reading stored exactly once", "passed": true, "skipped": false, "detail": "1,797,604 stored, 1,797,604 expected"}, {"name": "Every bad reading quarantined", "passed": true, "skipped": false, "detail": "934 quarantined, 934 injected"}, {"name": "Every duplicate dropped", "passed": true, "skipped": false, "detail": "18,056 dropped, 18,056 injected"}, {"name": "Every late upload stored", "passed": true, "skipped": false, "detail": "7,611 stored, 7,611 buffered on gateways"}, {"name": "Only rebooted gateways lost data", "passed": true, "skipped": false, "detail": "10 gateways missing data, 10 lost their buffer"}, {"name": "Rollup energy matches the raw readings", "passed": true, "skipped": false, "detail": "3,991.731952 kWh vs 3,991.731952 kWh"}, {"name": "Bad clocks detected", "passed": true, "skipped": false, "detail": "40 found, 40 injected"}];
+  const CHECKS = [{"name": "Perfect foresight stays on top", "passed": true, "skipped": false, "detail": "best strategy $249.08 vs ceiling $1,126.53"}, {"name": "LP and DP agree on sample days", "passed": true, "skipped": false, "detail": "4 days, largest gap 0.32%, DP at or below LP"}, {"name": "Energy balances and limits hold", "passed": true, "skipped": false, "detail": "four strategies checked"}, {"name": "Strategies can't see the future", "passed": true, "skipped": false, "detail": "past moves stay put when future prices change, and the test spots the perfect-foresight peek"}, {"name": "Revenue near the Modo index", "passed": true, "skipped": false, "detail": "2025: $9.8/kW-yr here vs $29.4/kW-yr Modo ERCOT index (this counts energy trades alone, so the bar is 5x either way)"}, {"name": "Good readings stored once each", "passed": true, "skipped": false, "detail": "1,797,604 stored, 1,797,604 expected"}, {"name": "Bad readings moved to quarantine", "passed": true, "skipped": false, "detail": "934 quarantined, 934 added"}, {"name": "Duplicate copies dropped", "passed": true, "skipped": false, "detail": "18,056 dropped, 18,056 added"}, {"name": "Late uploads stored", "passed": true, "skipped": false, "detail": "7,611 stored, 7,611 buffered on gateways"}, {"name": "Data loss matches the reboots", "passed": true, "skipped": false, "detail": "10 gateways missing data, 10 lost their buffer"}, {"name": "Rollup energy matches the raw readings", "passed": true, "skipped": false, "detail": "3,991.731952 kWh vs 3,991.731952 kWh"}, {"name": "Bad clocks found", "passed": true, "skipped": false, "detail": "40 found, 40 added"}];
   const SYNTH = false;
   const pass = +(new URLSearchParams(location.search).get("pass") || 9);
   document.querySelectorAll("[data-from]").forEach(el => { if (+el.dataset.from > pass) el.hidden = true; });
   if (SYNTH) document.getElementById("synth").hidden = false;
 
-  document.getElementById("checklist").innerHTML = CHECKS.map(c => {
-    const s = c.skipped ? "Skipped" : c.passed ? "Pass" : "Fail";
+  document.getElementById("checklist").innerHTML = CHECKS.filter(c => !c.skipped).map(c => {
+    const s = c.passed ? "Pass" : "Miss";
     const e = t => String(t).replace(/[&<>]/g, m => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[m]));
     return `<li><span class="s">${s}</span>${e(c.name)}<span class="d">${e(c.detail)}</span></li>`;
   }).join("");

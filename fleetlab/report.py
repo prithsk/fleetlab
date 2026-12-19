@@ -257,11 +257,11 @@ def build(ctx: dict) -> str:
 <div class="tiles">
   <div class="tile"><div class="big">{pct:.0f}%</div><div class="lbl">of the perfect-foresight ceiling earned by the forecast LP</div></div>
   <div class="tile"><div class="big">{vs_big}</div><div class="lbl">{html.escape(vs_label)}</div></div>
-  <div class="tile"><div class="big">{st['stored']:,}</div><div class="lbl">readings stored exactly once out of {st['offered']:,} offered</div></div>
+  <div class="tile"><div class="big">{st['stored']:,}</div><div class="lbl">readings stored once each out of {st['offered']:,} sent</div></div>
 </div>
 
 <h2>Dispatch: four strategies, one battery model</h2>
-<p>Every strategy runs through the same simulator with the same limits. The forecast LP plans each day at midnight
+<p>The strategies run through the same simulator with the same limits. The forecast LP plans each day at midnight
 from the last 7 days of prices and never sees a price before it settles. Perfect foresight sees every price, so it is a
 ceiling and not a strategy. Revenue is net of ${spec.wear_usd_mwh:.0f}/MWh cell wear; round-trip efficiency is
 {spec.eta_rt:.0%}.</p>

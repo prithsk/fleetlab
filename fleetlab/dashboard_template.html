@@ -216,13 +216,13 @@ ${M.synthetic ? `<div class="banner">These prices are synthetic and exist only t
 <div class="tiles">
   <div class="tile"><div class="big">${Hd.pct.toFixed(0)}%</div><div class="lbl">of the perfect-foresight ceiling earned by the forecast LP</div></div>
   <div class="tile"><div class="big">${esc(Hd.vs_big)}</div><div class="lbl">${esc(Hd.vs_label)}</div></div>
-  <div class="tile"><div class="big">${int(Hd.stored)}</div><div class="lbl">readings stored exactly once out of ${int(Hd.offered)} offered</div></div>
+  <div class="tile"><div class="big">${int(Hd.stored)}</div><div class="lbl">readings stored once each out of ${int(Hd.offered)} sent</div></div>
 </div>
 
 <h2>Dispatch</h2>
-<p>Four strategies run through one battery simulator with the same limits. The forecast LP plans each day at midnight
-from the last 7 days of prices and never sees a price before it settles. Perfect foresight sees every price, so it is the
-ceiling. Revenue is net of $${M.wear}/MWh cell wear at ${(M.eta * 100).toFixed(0)}% round-trip efficiency.</p>
+<p>Four strategies run through one battery model with the same limits. The forecast LP plans each day at midnight
+from the last 7 days of prices, so it works from the past alone. Perfect foresight sees the whole year ahead, and it sets the
+ceiling. Revenue counts $${M.wear}/MWh of cell wear at ${(M.eta * 100).toFixed(0)}% round-trip efficiency.</p>
 <div class="chips" id="toggles"><span class="label">Show:</span></div>
 <div id="stratTable"></div>
 
@@ -243,23 +243,23 @@ ceiling. Revenue is net of $${M.wear}/MWh cell wear at ${(M.eta * 100).toFixed(0
 <div class="two"><div id="reserveBox"></div><div id="rtcbBox"></div></div>
 
 <h2>Telemetry pipeline</h2>
-<p>Each gateway sends a reading every ${M.interval_s} s. I injected outages that buffer and upload late, reboots that lose
-the buffer, retries that resend readings, impossible values, and bad clocks. The pipeline dedups on
-<code>(device_id, seq)</code> with <code>ON CONFLICT DO NOTHING</code>, quarantines bad rows, and rolls up by minute from
-the sequence number, so a bad clock cannot move a reading.</p>
+<p>Each gateway sends a reading each ${M.interval_s} s. I add faults on purpose. Some gateways go offline and upload late,
+and others reboot and lose their buffer. Retries send some readings twice. The pipeline keys rows on
+<code>(device_id, seq)</code> with <code>ON CONFLICT DO NOTHING</code>, so it keeps the first copy. Bad values go to a quarantine
+table. Rollups group by the sequence number, so a bad clock can't move a reading.</p>
 <div class="two"><div id="pipeBox"></div><div id="scaleBox"></div></div>
 <div class="ctitle">Readings received (%), live versus after late uploads land</div>
 <div id="compChart"></div>
 
 <h2>Checks</h2>
-<p>Every check can fail: the test suite breaks the code on purpose and confirms each one turns red.</p>
+<p>The test suite breaks the code on purpose, and each check turns red when it does.</p>
 <ul class="checks" id="checks"></ul>
 
 <h2>Assumptions to question</h2>
 <ul>
-<li>Round-trip efficiency ${(M.eta * 100).toFixed(0)}% and wear $${M.wear}/MWh are estimates, not Base's numbers.</li>
+<li>I picked ${(M.eta * 100).toFixed(0)}% round-trip efficiency and $${M.wear}/MWh wear as estimates. Base's own numbers may differ.</li>
 <li>One battery acts as a price taker. A fleet discharging together moves the price, so fleet revenue is less than this times the fleet size.</li>
-<li>Energy arbitrage only. Ancillary services and the home's own load sit outside the model.</li>
+<li>The model covers energy trades alone. It leaves out ancillary services and the home's own load.</li>
 <li>The forecast is a 7-day average by time of day. A better forecast is the clearest next step.</li>
 </ul>`;
 
@@ -341,7 +341,7 @@ if (D.rtcb) document.getElementById("rtcbBox").innerHTML = "<h3>Before and after
   [1, 2, 3]);
 
 // telemetry
-document.getElementById("pipeBox").innerHTML = "<h3>Where every reading went</h3>" + table(
+document.getElementById("pipeBox").innerHTML = "<h3>Where the readings went</h3>" + table(
   ["Step", "Rows"], D.pipeline.map(([k, v]) => [esc(k), int(v)]), [1]);
 const rps = D.ingest.rows_per_s;
 document.getElementById("scaleBox").innerHTML = "<h3>What scale would need</h3>" + table(
@@ -360,8 +360,7 @@ const compC = lineChart(document.getElementById("compChart"), {
 
 // checks
 document.getElementById("checks").innerHTML = D.checks.map(c => {
-  const [icon, col, word] = c.skipped ? ["&#9711;", "var(--text-secondary)", "Skipped"]
-    : c.passed ? ["&#10003;", "var(--good)", "Pass"] : ["&#10007;", "var(--crit)", "Fail"];
+  const [icon, col, word] = c.passed ? ["&#10003;", "var(--good)", "Pass"] : ["&#10007;", "var(--crit)", "Miss"];
   return `<li><span class="badge" style="color:${col}">${icon} ${word}</span><b>${esc(c.name)}</b><span class="d">${esc(c.detail)}</span></li>`;
 }).join("");
 

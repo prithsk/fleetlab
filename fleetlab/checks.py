@@ -20,20 +20,20 @@ def _c(name, passed, detail, skipped=False):
 # ---------------------------------------------------------------- telemetry
 def telemetry_checks(con, stream, truth, stats, cfg):
     out = []
-    out.append(_c("Every good reading stored exactly once",
+    out.append(_c("Good readings stored once each",
                    stats["stored"] == truth["good_unique"],
                    f"{stats['stored']:,} stored, {truth['good_unique']:,} expected"))
-    out.append(_c("Every bad reading quarantined",
+    out.append(_c("Bad readings moved to quarantine",
                    stats["quarantined"] == truth["bad_unique"],
-                   f"{stats['quarantined']:,} quarantined, {truth['bad_unique']:,} injected"))
-    out.append(_c("Every duplicate dropped",
+                   f"{stats['quarantined']:,} quarantined, {truth['bad_unique']:,} added"))
+    out.append(_c("Duplicate copies dropped",
                    stats["dups_dropped"] == truth["dup_copies"],
-                   f"{stats['dups_dropped']:,} dropped, {truth['dup_copies']:,} injected"))
+                   f"{stats['dups_dropped']:,} dropped, {truth['dup_copies']:,} added"))
     late = tm.late_rows_stored(con, stream)
-    out.append(_c("Every late upload stored",
+    out.append(_c("Late uploads stored",
                    late == truth["late"], f"{late:,} stored, {truth['late']:,} buffered on gateways"))
     missing = tm.devices_missing_data(con, cfg)
-    out.append(_c("Only rebooted gateways lost data",
+    out.append(_c("Data loss matches the reboots",
                    missing == truth["wiped_devices"],
                    f"{len(missing)} gateways missing data, {len(truth['wiped_devices'])} lost their buffer"))
     e = con.execute("SELECT sum(energy_kwh) FROM telemetry_1m").fetchall()[0][0]
@@ -41,17 +41,17 @@ def telemetry_checks(con, stream, truth, stats, cfg):
                    abs(e - truth["energy_kwh"]) < 1e-6 * max(1.0, truth["energy_kwh"]),
                    f"{e:,.6f} kWh vs {truth['energy_kwh']:,.6f} kWh"))
     drift = tm.drifted_devices(con, cfg)
-    out.append(_c("Bad clocks detected",
-                   drift == truth["drifted"], f"{len(drift)} found, {len(truth['drifted'])} injected"))
+    out.append(_c("Bad clocks found",
+                   drift == truth["drifted"], f"{len(drift)} found, {len(truth['drifted'])} added"))
     return out
 
 
 # ---------------------------------------------------------------- dispatch
 def ceiling_check(results, bound):
     worst = max(r.total for r in results if r.name != "Perfect foresight")
-    return _c("No strategy beats perfect foresight",
+    return _c("Perfect foresight stays on top",
               all(r.total <= bound + 1e-6 for r in results),
-              f"best real strategy ${worst:,.2f} vs ceiling ${bound:,.2f}")
+              f"best strategy ${worst:,.2f} vs ceiling ${bound:,.2f}")
 
 
 def lp_dp_check(prices: pd.Series, spec, n_days=4, seed=3):
@@ -74,7 +74,7 @@ def lp_dp_check(prices: pd.Series, spec, n_days=4, seed=3):
         gaps.append((lp - dp) / max(abs(lp), 1.0))
     ok &= max(gaps) <= 0.02
     return _c("LP and DP agree on sample days", ok,
-              f"{len(picks)} days, largest gap {max(gaps):.2%}, DP never above LP")
+              f"{len(picks)} days, largest gap {max(gaps):.2%}, DP at or below LP")
 
 
 def energy_balance_check(results):
@@ -88,8 +88,8 @@ def energy_balance_check(results):
         power_ok = np.abs(r.grid_kwh).max() / s.dt_h <= s.power_kw + 1e-6
         if abs(err) > 1e-6 * len(r.soc) or not in_bounds or not power_ok:
             bad.append(r.name)
-    return _c("Energy, SOC, and power limits hold",
-              not bad, "all strategies" if not bad else "broken: " + ", ".join(bad))
+    return _c("Energy balances and limits hold",
+              not bad, "four strategies checked" if not bad else "broken: " + ", ".join(bad))
 
 
 def lookahead_check(prices: pd.Series, spec, strategies_factory):
@@ -112,14 +112,14 @@ def lookahead_check(prices: pd.Series, spec, strategies_factory):
                 clean.append(strat.name)
     names = {s.name for s in strategies_factory(prices.index) if not s.peeks}
     ok = caught and set(clean) == names
-    return _c("No look-ahead in any real strategy", ok,
-              "decisions unchanged when future prices are scrambled; the test does flag perfect foresight"
+    return _c("Strategies can't see the future", ok,
+              "past moves stay put when future prices change, and the test spots the perfect-foresight peek"
               if ok else f"clean: {sorted(set(clean))}, ceiling flagged: {caught}")
 
 
 def benchmark_check(result, synthetic: bool):
     if synthetic:
-        return _c("Revenue in a plausible range", True,
+        return _c("Revenue near the Modo index", True,
                   "skipped: synthetic prices. Run with ERCOT data to check against Modo Energy", skipped=True)
     net = result.revenue - result.grid_kwh.clip(min=0) / 1000 * result.spec.wear_usd_mwh
     s = pd.Series(net, index=result.index)
@@ -131,7 +131,7 @@ def benchmark_check(result, synthetic: bool):
             ours = part.sum() / result.spec.power_kw / share
             ref = BENCHMARK_USD_KW_YEAR[year]
             ok = 0.2 * ref <= ours <= 5 * ref
-            return _c("Revenue in a plausible range", ok,
+            return _c("Revenue near the Modo index", ok,
                       f"{year}: ${ours:,.1f}/kW-yr here vs ${ref}/kW-yr Modo ERCOT index "
-                      f"(arbitrage only vs all services, so same order of magnitude is the bar)")
-    return _c("Revenue in a plausible range", True, "skipped: no benchmark year in the data", skipped=True)
+                      f"(this counts energy trades alone, so the bar is 5x either way)")
+    return _c("Revenue near the Modo index", True, "skipped: no benchmark year in the data", skipped=True)

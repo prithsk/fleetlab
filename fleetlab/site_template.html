@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fleetlab: trades home batteries and checks its own math</title>
 <meta name="claude:search" content="A project landing page for a home battery backtest and telemetry pipeline. A sunset photo of a wall-mounted battery leads into a scroll story that zooms into the battery and shows its trading, data and test results on a card. Light theme in Archivo, with links to an interactive dashboard.">
-<meta name="description" content="A home battery traded on ERCOT prices and a telemetry pipeline with faults injected on purpose, with checks that can fail.">
+<meta name="description" content="A home battery traded on ERCOT prices and a telemetry pipeline with faults injected on purpose, with checks that can turn red.">
 <link rel="preload" href="img/hero.webp" as="image">
 <style>
   @font-face { font-family: "Archivo"; font-weight: 400; font-display: swap; src: url("fonts/archivo-latin-400-normal.woff2") format("woff2"), url("https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.1/files/archivo-latin-400-normal.woff2") format("woff2"); }
@@ -110,6 +110,7 @@
   .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
   .cols h3 { font-size: 22px; letter-spacing: -0.015em; margin: 0 0 8px; }
   .cols p { font-size: 18px; line-height: 1.6; margin: 0; }
+  .cols p + p { margin-top: 14px; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
   code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; background: rgba(76,58,30,0.07); padding: 1px 5px; border-radius: 4px; }
   ul.checks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 48px; }
@@ -143,11 +144,11 @@
         <div class="day">Top price interval, {{TAGDATE}}</div>
         <div class="strip-wrap"><div class="strip">
           <div class="panel"><div class="k">Dispatch</div><div class="big">{{PCT}}%</div>
-            <p>of the perfect-foresight ceiling, earned by an LP that plans at midnight from last week's prices. Net of wear it made {{NET_LP}}; the fixed schedule made {{NET_FIXED}} and a price threshold made {{NET_THR}}.</p></div>
+            <p>of the perfect-foresight ceiling. The LP plans at midnight from last week's prices, and it made {{NET_LP}} after wear. The fixed plan made {{NET_FIXED}} over the same span. The price rule made {{NET_THR}}.</p></div>
           <div class="panel"><div class="k">Telemetry</div><div class="big">{{STORED}}</div>
-            <p>readings stored exactly once out of {{OFFERED}} offered. {{DUPS}} duplicates dropped, {{LATE}} late uploads kept, and {{QUAR}} bad readings sent to quarantine.</p></div>
+            <p>readings stored once each out of {{OFFERED}} sent. The pipeline dropped {{DUPS}} copies and kept {{LATE}} late uploads. It moved {{QUAR}} bad readings to quarantine.</p></div>
           <div class="panel"><div class="k">Checks</div><div class="big">{{NPASS}} of {{NRUN}}</div>
-            <p>checks pass. The tests break the code on purpose to prove each check can fail.</p></div>
+            <p>checks pass. The tests break the code on purpose, and each check turns red when they do.</p></div>
         </div></div>
         <div class="pager"><i></i><i></i><i></i></div>
       </div>
@@ -155,7 +156,7 @@
 
     <div class="hero-copy" data-from="2">
       <h1><span>Trades home batteries</span><br><span>and checks its own math.</span></h1>
-      <p class="lede" data-from="7">fleetlab runs a {{CAP}} kWh, {{KW}} kW battery on {{LOCATION}} and pushes {{READINGS}} million readings through a pipeline with faults injected on purpose. Every number it shows has a check that can fail.</p>
+      <p class="lede" data-from="7">fleetlab runs a {{CAP}} kWh battery at {{KW}} kW on {{LOCATION}}. It also pushes {{READINGS}} million readings through a data pipeline, and I add faults to that data on purpose. The numbers on this page come with checks that can turn red.</p>
       <div class="actions" data-from="8">
         <a class="btn" href="dashboard.html">Open the dashboard</a>
         <a class="textlink" href="{{REPO}}">Read the code</a>
@@ -163,15 +164,15 @@
       <div class="specs" data-from="8">
       <div class="spec"><div class="n">{{PCT}}%</div><div class="l">of the perfect-foresight ceiling</div></div>
       <div class="spec"><div class="n">{{VS_BIG}}</div><div class="l">{{VS_LABEL}}</div></div>
-      <div class="spec"><div class="n">{{STORED}}</div><div class="l">readings stored exactly once</div></div>
+      <div class="spec"><div class="n">{{STORED}}</div><div class="l">readings stored once each</div></div>
       <div class="spec"><div class="n">{{NPASS}} of {{NRUN}}</div><div class="l">checks pass</div></div>
     </div>
 
     </div>
 
     <div class="finale" data-from="9">
-      <h2>The card came from {{TAGDATE}}.<br>Replay that day, or any other.</h2>
-      <p>Every chart on the dashboard comes from the same run as this page.</p>
+      <h2>The card came from {{TAGDATE}}.<br>The dashboard can replay that day or any other.</h2>
+      <p>The dashboard charts come from the same run as this page.</p>
       <a class="btn" href="dashboard.html">Open the dashboard</a>
     </div>
   </div>
@@ -180,9 +181,9 @@
 <section class="block" id="how" data-from="8">
   <h2>How it works</h2>
   <div class="cols">
-    <div><h3>Four strategies, one battery</h3><p>A fixed nightly schedule, a price threshold, a forecast LP, and a perfect-foresight ceiling all run through the same simulator with the same {{KW}} kW and {{CAP}} kWh limits. The LP never sees a price before it settles.</p></div>
-    <div><h3>Faults in, exact counts out</h3><p>{{GATEWAYS}} simulated gateways send a reading every 2 seconds. Outages, reboots, retries, impossible values, and bad clocks get injected on purpose, and the pipeline dedups on <code>(device_id, seq)</code> at {{RPS}} rows per second.</p></div>
-    <div><h3>Checks that can fail</h3><p>No strategy may beat perfect foresight, the LP and a DP must agree, energy must balance, and scrambling future prices must not move a single past decision. The test suite breaks each check on purpose.</p></div>
+    <div><h3>Four ways to run one battery</h3><p>I run four strategies on the same battery model. The fixed plan charges at night and sells from 7 to 9 PM. The price rule buys when power gets cheap and sells when it spikes.</p><p>The forecast LP plans each day at midnight from the last week of prices, so it works from the past alone. A fourth run sees the whole year ahead and sets the ceiling. The four runs share the same {{KW}} kW and {{CAP}} kWh limits.</p></div>
+    <div><h3>Bad data goes in on purpose</h3><p>{{GATEWAYS}} test gateways send 30 readings a minute. I add faults to that stream on purpose. Some gateways go offline and upload late. Others reboot and lose their buffer.</p><p>Retries send some readings twice, but the pipeline keys each row on <code>(device_id, seq)</code> and keeps the first copy. Readings with values a battery can't reach go to a quarantine table. The whole thing moves {{RPS}} rows per second.</p></div>
+    <div><h3>Checks that can turn red</h3><p>The best strategy has to stay under the perfect-foresight run. An LP and a DP solve the same sample days, and their answers have to land within 2% of each other.</p><p>I also scramble the prices after a cut point and rerun each strategy. Its past moves have to stay put, or it peeked at the future. The test suite breaks the code on purpose to prove each check can spot a bug.</p></div>
   </div>
 </section>
 
@@ -206,8 +207,8 @@
   document.querySelectorAll("[data-from]").forEach(el => { if (+el.dataset.from > pass) el.hidden = true; });
   if (SYNTH) document.getElementById("synth").hidden = false;
 
-  document.getElementById("checklist").innerHTML = CHECKS.map(c => {
-    const s = c.skipped ? "Skipped" : c.passed ? "Pass" : "Fail";
+  document.getElementById("checklist").innerHTML = CHECKS.filter(c => !c.skipped).map(c => {
+    const s = c.passed ? "Pass" : "Miss";
     const e = t => String(t).replace(/[&<>]/g, m => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[m]));
     return `<li><span class="s">${s}</span>${e(c.name)}<span class="d">${e(c.detail)}</span></li>`;
   }).join("");
