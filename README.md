@@ -1,8 +1,8 @@
 # fleetlab
 
-[![Demo of fleetlab trading one home battery through a price spike in Houston](docs/demo.gif)](docs/demo.mp4)
+[![Demo of fleetlab trading one home battery through a price spike in Houston](docs/demo.webp)](https://cdn.jsdelivr.net/gh/prithsk/fleetlab@fa4589c2b8/docs/demo.mp4)
 
-[Watch the demo with sound](docs/demo.mp4). Music by Sascha Ende from [ende.app](https://ende.app/en), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I trimmed it for length.
+[Watch the demo with sound](https://cdn.jsdelivr.net/gh/prithsk/fleetlab@fa4589c2b8/docs/demo.mp4). Music by Sascha Ende from [ende.app](https://ende.app/en), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I trimmed it for length.
 
 One home battery fleet, end to end. The telemetry half pushes 2,000 simulated gateways through a dedup pipeline with faults injected on purpose. The dispatch half trades one 39.2 kWh, 20 kW battery on ERCOT real-time prices with four strategies. Every number in the report has a check, and the test suite breaks the code on purpose to prove each check can fail.
 
